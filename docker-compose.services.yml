@@ -1,0 +1,52 @@
+services:
+  order-service:
+    build: ./services/order-service
+    container_name: finstream-order-service
+    ports:
+      - "8081:8081"
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://finstream-postgres:5432/finstream
+      SPRING_DATA_REDIS_HOST: finstream-redis
+      SPRING_KAFKA_BOOTSTRAP_SERVERS: finstream-kafka:29092
+      MANAGEMENT_ZIPKIN_TRACING_ENDPOINT: http://finstream-zipkin:9411/api/v2/spans
+    networks:
+      - finstream-net
+
+  payment-service:
+    build: ./services/payment-service
+    container_name: finstream-payment-service
+    ports:
+      - "8082:8082"
+    environment:
+      SPRING_KAFKA_BOOTSTRAP_SERVERS: finstream-kafka:29092
+      MANAGEMENT_ZIPKIN_TRACING_ENDPOINT: http://finstream-zipkin:9411/api/v2/spans
+    networks:
+      - finstream-net
+
+  notification-service:
+    build: ./services/notification-service
+    container_name: finstream-notification-service
+    ports:
+      - "8083:8083"
+    environment:
+      SPRING_KAFKA_BOOTSTRAP_SERVERS: finstream-kafka:29092
+    networks:
+      - finstream-net
+
+  api-gateway:
+    build: ./services/api-gateway
+    container_name: finstream-api-gateway
+    ports:
+      - "8080:8080"
+    environment:
+      SPRING_DATA_REDIS_HOST: finstream-redis
+      ORDER_SERVICE_URI: http://finstream-order-service:8081
+    depends_on:
+      - order-service
+    networks:
+      - finstream-net
+
+networks:
+  finstream-net:
+    external: true
+    name: infra_default
